@@ -1,0 +1,10 @@
+{
+  "name": "ten-square-sky-photobooth",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "netlify dev",
+    "deploy": "netlify deploy --prod",
+    "check": "node --check netlify/functions/generate-avatar.js && node --check netlify/functions/prediction-status.js && node --check netlify/functions/replicate-utils.js"
+  }
+}

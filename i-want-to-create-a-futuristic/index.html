@@ -1,0 +1,2371 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ten Square SG Sky Photobooth Red Prototype</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --black: #030303;
+      --panel: #090909;
+      --panel-2: #111;
+      --white: #f6f6f2;
+      --muted: #a9a9a3;
+      --line: rgba(246, 246, 242, 0.22);
+      --line-strong: rgba(246, 246, 242, 0.52);
+      --dim: rgba(246, 246, 242, 0.08);
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.58);
+      --radius: 8px;
+      --topbar: 56px;
+    }
+
+    * {
+      box-sizing: border-box;
+      letter-spacing: 0;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+      background: var(--black);
+      color: var(--white);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        radial-gradient(circle at top, rgba(255, 255, 255, 0.11), transparent 36rem);
+      background-size: 32px 32px, 32px 32px, 100% 100%;
+      mask-image: linear-gradient(to bottom, black, transparent 76%);
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    img,
+    canvas,
+    video {
+      display: block;
+    }
+
+    .app {
+      position: relative;
+      width: min(100vw, 430px);
+      height: 100dvh;
+      max-height: 932px;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.055), transparent 18%),
+        var(--black);
+      border: 1px solid rgba(255, 255, 255, 0.17);
+      box-shadow: var(--shadow);
+      isolation: isolate;
+    }
+
+    @media (min-width: 520px) {
+      body {
+        padding: 24px;
+      }
+
+      .app {
+        height: min(932px, calc(100dvh - 48px));
+        min-height: 720px;
+        border-radius: 24px;
+      }
+    }
+
+    .app::before,
+    .app::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .app::before {
+      background:
+        linear-gradient(90deg, transparent 0 48%, rgba(255,255,255,0.045) 49% 51%, transparent 52%),
+        linear-gradient(180deg, transparent 0 54%, rgba(255,255,255,0.035) 55% 56%, transparent 57%);
+      mix-blend-mode: screen;
+    }
+
+    .app::after {
+      background: linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 100% 4px;
+      opacity: 0.28;
+    }
+
+    .topbar {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: var(--topbar);
+      display: grid;
+      grid-template-columns: 48px 1fr 48px;
+      align-items: center;
+      padding: env(safe-area-inset-top) 14px 0;
+      border-bottom: 1px solid var(--line);
+      background: rgba(3, 3, 3, 0.9);
+      backdrop-filter: blur(18px);
+      z-index: 10;
+    }
+
+    .top-meta {
+      display: flex;
+      justify-content: center;
+      gap: 7px;
+      min-width: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .top-meta span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-meta span + span::before {
+      content: "/";
+      margin-right: 7px;
+      color: rgba(255,255,255,0.34);
+    }
+
+    .icon-button {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      color: var(--white);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .icon-button:hover,
+    .icon-button:focus-visible {
+      border-color: var(--line);
+      background: var(--dim);
+      outline: none;
+    }
+
+    .icon-button[hidden] {
+      display: none;
+    }
+
+    .screen {
+      position: absolute;
+      inset: var(--topbar) 0 0 0;
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+      overflow: auto;
+      padding: 22px;
+      z-index: 4;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .screen-title {
+      flex: 0 0 auto;
+      margin: 0 0 18px;
+    }
+
+    .kicker {
+      margin: 0 0 7px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: 2.45rem;
+      line-height: 0.95;
+      font-weight: 780;
+    }
+
+    h2 {
+      font-size: 1.42rem;
+      line-height: 1.05;
+      font-weight: 760;
+    }
+
+    h3 {
+      font-size: 0.98rem;
+      line-height: 1.15;
+      font-weight: 720;
+    }
+
+    @media (min-width: 390px) {
+      h1 {
+        font-size: 2.8rem;
+      }
+    }
+
+    .primary-button,
+    .secondary-button,
+    .ghost-button,
+    .download-button {
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      padding: 0 18px;
+      color: var(--white);
+      text-decoration: none;
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      font-weight: 730;
+      cursor: pointer;
+      clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+    }
+
+    .primary-button {
+      background: var(--white);
+      color: var(--black);
+      border-color: var(--white);
+    }
+
+    .secondary-button,
+    .download-button {
+      background: rgba(255,255,255,0.08);
+    }
+
+    .ghost-button {
+      background: transparent;
+      color: var(--muted);
+      border-color: var(--line);
+    }
+
+    .primary-button:disabled,
+    .secondary-button:disabled,
+    .ghost-button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .primary-button:hover:not(:disabled),
+    .primary-button:focus-visible,
+    .secondary-button:hover:not(:disabled),
+    .secondary-button:focus-visible,
+    .ghost-button:hover:not(:disabled),
+    .ghost-button:focus-visible,
+    .download-button:hover,
+    .download-button:focus-visible {
+      outline: 2px solid rgba(255,255,255,0.42);
+      outline-offset: 2px;
+    }
+
+    .welcome {
+      justify-content: space-between;
+      gap: 22px;
+      padding-top: 36px;
+      padding-bottom: 24px;
+    }
+
+    .billboard-lockup {
+      display: grid;
+      gap: 26px;
+      align-content: start;
+    }
+
+    .billboard-mark {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1.1;
+      border: 1px solid var(--line-strong);
+      overflow: hidden;
+      background:
+        linear-gradient(140deg, rgba(255,255,255,0.1), transparent 34%),
+        linear-gradient(180deg, #141414, #030303 72%);
+    }
+
+    .billboard-mark::before {
+      content: "";
+      position: absolute;
+      inset: 8%;
+      border: 1px solid rgba(255,255,255,0.74);
+      clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
+    }
+
+    .billboard-mark::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(110deg, transparent 0 34%, rgba(255,255,255,0.9) 35% 36%, transparent 37% 100%),
+        repeating-linear-gradient(90deg, transparent 0 15px, rgba(255,255,255,0.12) 16px 17px),
+        repeating-linear-gradient(0deg, transparent 0 15px, rgba(255,255,255,0.08) 16px 17px);
+      animation: survey 4.8s linear infinite;
+    }
+
+    @keyframes survey {
+      0% { transform: translateX(-18%); }
+      100% { transform: translateX(18%); }
+    }
+
+    .brand-copy {
+      display: grid;
+      gap: 10px;
+    }
+
+    .brand-copy p {
+      max-width: 26rem;
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.42;
+    }
+
+    .launch-panel {
+      display: grid;
+      gap: 12px;
+    }
+
+    .system-strip {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      min-height: 42px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+    }
+
+    .system-strip strong {
+      color: var(--white);
+      font-size: 0.82rem;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding-bottom: 10px;
+    }
+
+    .theme-card {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 10px;
+      min-width: 0;
+      padding: 8px;
+      color: var(--white);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .theme-card:hover,
+    .theme-card:focus-visible,
+    .theme-card[aria-pressed="true"] {
+      border-color: var(--white);
+      outline: none;
+    }
+
+    .theme-preview {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      object-fit: cover;
+      object-position: top center;
+      border-radius: 5px;
+      background: #151515;
+    }
+
+    .theme-copy {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .theme-copy span {
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .confirm {
+      gap: 16px;
+    }
+
+    .selected-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border: 1px solid var(--line-strong);
+      overflow: hidden;
+      background: #070707;
+    }
+
+    .selected-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.18), transparent 24%, transparent 76%, rgba(255,255,255,0.12)),
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 5px;
+    }
+
+    .selected-preview {
+      width: 100%;
+      height: 100%;
+      min-height: 430px;
+      object-fit: cover;
+      object-position: top center;
+      transform: scale(1.13);
+      animation: selectedZoom 700ms cubic-bezier(.2,.8,.2,1) both;
+      filter: grayscale(1) contrast(1.08);
+    }
+
+    @keyframes selectedZoom {
+      from { transform: scale(0.94); opacity: 0.2; }
+      to { transform: scale(1.13); opacity: 1; }
+    }
+
+    .selected-badge {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+      padding: 12px;
+      background: rgba(3,3,3,0.72);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+    }
+
+    .selected-badge span {
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+    }
+
+    .selected-badge strong {
+      color: var(--white);
+      font-size: 0.92rem;
+    }
+
+    .confirm-actions,
+    .final-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 10px;
+      flex: 0 0 auto;
+    }
+
+    .capture {
+      padding: 0;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .capture-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .capture-stage video,
+    .capture-stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.14);
+      transform: scaleX(-1);
+    }
+
+    .capture-stage canvas {
+      display: none;
+    }
+
+    .capture-stage[data-mode="fallback"] video {
+      display: none;
+    }
+
+    .capture-stage[data-mode="fallback"] canvas {
+      display: block;
+    }
+
+    .capture-stage::before,
+    .capture-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .capture-stage::before {
+      border: 1px solid rgba(255,255,255,0.42);
+      inset: 16px;
+      clip-path: polygon(0 0, 34% 0, 34% 1px, 1px 1px, 1px 34%, 0 34%, 0 0, 100% 0, 100% 34%, calc(100% - 1px) 34%, calc(100% - 1px) 1px, 66% 1px, 66% 0, 100% 0, 100% 100%, 66% 100%, 66% calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 66%, 100% 66%, 100% 100%, 0 100%, 0 66%, 1px 66%, 1px calc(100% - 1px), 34% calc(100% - 1px), 34% 100%, 0 100%);
+    }
+
+    .capture-stage::after {
+      background:
+        linear-gradient(rgba(255,255,255,0.055) 1px, transparent 1px),
+        radial-gradient(circle at center, transparent 0 38%, rgba(0,0,0,0.54));
+      background-size: 100% 5px, 100% 100%;
+    }
+
+    .capture-hud {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 18px;
+      pointer-events: none;
+    }
+
+    .capture-status {
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+      padding: 0 10px;
+      color: var(--black);
+      background: var(--white);
+      border-radius: 4px;
+      text-transform: uppercase;
+      font-size: 0.76rem;
+      font-weight: 760;
+    }
+
+    .capture-status::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      background: var(--black);
+      border-radius: 999px;
+      animation: blink 900ms steps(2, start) infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .countdown {
+      place-self: center;
+      min-width: 9rem;
+      min-height: 9rem;
+      display: grid;
+      place-items: center;
+      color: var(--white);
+      font-size: 6.4rem;
+      font-weight: 800;
+      line-height: 1;
+      text-shadow: 0 0 22px rgba(255,255,255,0.48);
+    }
+
+    .countdown.small {
+      min-width: 0;
+      min-height: 0;
+      padding: 12px 14px;
+      border: 1px solid var(--line-strong);
+      background: rgba(0,0,0,0.72);
+      font-size: 1.3rem;
+      text-transform: uppercase;
+    }
+
+    .capture-readout {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: end;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+
+    .capture-readout strong {
+      color: var(--white);
+      font-size: 1rem;
+    }
+
+    .slot-strip {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding: 12px;
+      border-top: 1px solid var(--line);
+      background: rgba(3,3,3,0.94);
+    }
+
+    .shot-slot {
+      position: relative;
+      display: block;
+      aspect-ratio: 4 / 5;
+      width: 100%;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.08), transparent),
+        #080808;
+      color: var(--white);
+      appearance: none;
+      text-align: left;
+    }
+
+    .shot-slot::before {
+      content: attr(data-label);
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      z-index: 2;
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 730;
+      text-transform: uppercase;
+    }
+
+    .shot-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.05);
+    }
+
+    .shot-slot .slot-status {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 6px;
+      z-index: 2;
+      min-height: 22px;
+      display: grid;
+      place-items: center;
+      padding: 3px 4px;
+      color: var(--black);
+      background: rgba(246,246,242,0.9);
+      border-radius: 3px;
+      font-size: 0.62rem;
+      font-weight: 780;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .shot-slot.empty .slot-status {
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+
+    .shot-slot.generating img {
+      opacity: 0.82;
+    }
+
+    .shot-slot.generating::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(100deg, transparent 10%, rgba(255,255,255,0.26), transparent 42%);
+      animation: sweep 1.1s linear infinite;
+    }
+
+    @keyframes sweep {
+      from { transform: translateX(-120%); }
+      to { transform: translateX(120%); }
+    }
+
+    .processing {
+      gap: 18px;
+    }
+
+    .processing-grid,
+    .final-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .processing-grid .shot-slot,
+    .final-grid .shot-slot {
+      border-color: rgba(255,255,255,0.28);
+    }
+
+    .progress-rail {
+      position: relative;
+      height: 4px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.12);
+    }
+
+    .progress-rail span {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: var(--progress, 0%);
+      background: var(--white);
+      transition: width 320ms ease;
+    }
+
+    .select {
+      gap: 16px;
+    }
+
+    .final-grid .shot-slot {
+      cursor: pointer;
+    }
+
+    .final-grid .shot-slot[aria-pressed="true"] {
+      border-color: var(--white);
+      outline: 2px solid rgba(255,255,255,0.48);
+      outline-offset: 2px;
+    }
+
+    .final-grid .shot-slot[aria-pressed="true"] .slot-status {
+      background: var(--white);
+      color: var(--black);
+    }
+
+    .share {
+      gap: 16px;
+    }
+
+    .hero-output {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      background: #080808;
+    }
+
+    .hero-output img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(1);
+    }
+
+    .queue-panel {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.045);
+      border-radius: var(--radius);
+    }
+
+    .queue-row {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: center;
+      min-width: 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .queue-row strong {
+      color: var(--white);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--white);
+      box-shadow: 0 0 16px rgba(255,255,255,0.8);
+    }
+
+    .final-actions {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .final-actions .primary-button,
+    .final-actions .secondary-button,
+    .final-actions .download-button {
+      min-height: 48px;
+      padding: 0 8px;
+      font-size: 0.76rem;
+    }
+
+    .toast {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 18px;
+      z-index: 20;
+      min-height: 44px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 12px;
+      color: var(--black);
+      background: var(--white);
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 730;
+      text-align: center;
+    }
+
+    .toast.visible {
+      display: flex;
+      animation: toastIn 220ms ease both;
+    }
+
+    @keyframes toastIn {
+      from { transform: translateY(10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Red campaign skin inspired by the provided mobile ad references. */
+    :root {
+      color-scheme: light;
+      --black: #2b0509;
+      --panel: #fff8f4;
+      --panel-2: #ffffff;
+      --white: #fffaf6;
+      --muted: #a9545c;
+      --line: rgba(196, 24, 38, 0.16);
+      --line-strong: rgba(196, 24, 38, 0.34);
+      --dim: rgba(196, 24, 38, 0.08);
+      --shadow: 0 28px 72px rgba(93, 6, 13, 0.28);
+      --red: #cf2530;
+      --red-hot: #f43b36;
+      --red-deep: #a91523;
+      --cream: #fff7f1;
+      --pink: #ffe1dd;
+    }
+
+    body {
+      background:
+        linear-gradient(135deg, #e7e1dd 0 48%, #d9d2ce 48% 100%);
+      color: var(--black);
+    }
+
+    body::before {
+      background:
+        linear-gradient(135deg, rgba(207,37,48,0.08), transparent 42%),
+        radial-gradient(circle at 18% 12%, rgba(244,59,54,0.18), transparent 24rem);
+      background-size: 100% 100%;
+      mask-image: none;
+    }
+
+    .app {
+      background:
+        linear-gradient(145deg, rgba(255,255,255,0.12), transparent 34%),
+        var(--red);
+      border: 5px solid #151111;
+      color: var(--white);
+      box-shadow: 0 24px 48px rgba(43, 5, 9, 0.28);
+    }
+
+    @media (min-width: 520px) {
+      .app {
+        border-radius: 34px;
+      }
+    }
+
+    .app::before {
+      background:
+        linear-gradient(135deg, transparent 0 18%, rgba(255,255,255,0.11) 18% 19%, transparent 19% 100%),
+        linear-gradient(155deg, rgba(255,255,255,0.08), transparent 48%);
+      mix-blend-mode: normal;
+      opacity: 0.72;
+    }
+
+    .app::after {
+      background:
+        radial-gradient(circle at 86% 10%, rgba(255,255,255,0.2), transparent 9rem),
+        linear-gradient(rgba(255,255,255,0.09) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 7px;
+      opacity: 0.22;
+    }
+
+    .topbar {
+      background: rgba(207, 37, 48, 0.95);
+      border-bottom: 0;
+      color: var(--white);
+      backdrop-filter: blur(12px);
+    }
+
+    .top-meta {
+      color: rgba(255,255,255,0.9);
+      font-weight: 820;
+    }
+
+    .top-meta span + span::before {
+      color: rgba(255,255,255,0.44);
+    }
+
+    .icon-button {
+      color: var(--white);
+      border-radius: 999px;
+    }
+
+    .icon-button:hover,
+    .icon-button:focus-visible {
+      border-color: rgba(255,255,255,0.44);
+      background: rgba(255,255,255,0.14);
+    }
+
+    .screen {
+      padding: 22px;
+      scrollbar-color: var(--red) transparent;
+    }
+
+    .kicker {
+      color: rgba(255,255,255,0.78);
+      font-weight: 760;
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-weight: 900;
+    }
+
+    h1 {
+      font-size: clamp(2.45rem, 14vw, 3.4rem);
+      line-height: 0.88;
+    }
+
+    h2 {
+      font-size: clamp(1.62rem, 7vw, 2.05rem);
+    }
+
+    .screen-title {
+      color: var(--white);
+      margin-bottom: 20px;
+    }
+
+    .primary-button,
+    .secondary-button,
+    .ghost-button,
+    .download-button {
+      border: 0;
+      min-height: 50px;
+      border-radius: 999px;
+      clip-path: none;
+      text-transform: uppercase;
+      box-shadow: 0 10px 22px rgba(94, 6, 12, 0.18);
+    }
+
+    .primary-button {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .secondary-button,
+    .download-button {
+      background: var(--black);
+      color: var(--white);
+    }
+
+    .ghost-button {
+      color: var(--red);
+      background: var(--pink);
+    }
+
+    .welcome {
+      gap: 18px;
+      justify-content: center;
+      overflow: hidden;
+      padding: 18px 24px 156px;
+      text-align: center;
+      background:
+        linear-gradient(160deg, rgba(255,255,255,0.12), transparent 28%),
+        var(--red);
+    }
+
+    .billboard-lockup {
+      min-height: 0;
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 2.6dvh, 22px);
+    }
+
+    .billboard-mark {
+      width: clamp(110px, 29vw, 150px);
+      aspect-ratio: 1 / 1;
+      border: 0;
+      border-radius: 0;
+      overflow: visible;
+      background: transparent;
+      box-shadow: none;
+      animation: logoFloat 4s ease-in-out infinite;
+    }
+
+    .billboard-mark::before {
+      display: none;
+    }
+
+    .billboard-mark::after {
+      display: none;
+    }
+
+    .billboard-logo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transform: scale(1.08);
+      filter: drop-shadow(0 18px 24px rgba(73, 3, 9, 0.2));
+    }
+
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .welcome .brand-copy {
+      justify-items: center;
+      gap: 14px;
+    }
+
+    .welcome .brand-copy .kicker {
+      margin: 0;
+      color: rgba(255,255,255,0.86);
+    }
+
+    .welcome .brand-copy h1 {
+      max-width: 13ch;
+      font-size: clamp(2.12rem, 10.5vw, 3.15rem);
+      line-height: 0.96;
+      text-align: center;
+    }
+
+    .brand-copy p {
+      max-width: 24rem;
+      color: rgba(255,255,255,0.86);
+      font-weight: 620;
+      text-align: center;
+    }
+
+    .launch-panel {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 5;
+      margin: 0;
+      padding: 22px 24px calc(20px + env(safe-area-inset-bottom));
+      background: var(--cream);
+      color: var(--black);
+      border-radius: 30px 30px 0 0;
+      box-shadow: 0 -14px 34px rgba(90, 7, 12, 0.12);
+    }
+
+    .system-strip {
+      border-color: rgba(207,37,48,0.24);
+      color: var(--muted);
+    }
+
+    .system-strip strong {
+      color: var(--red);
+    }
+
+    .themes,
+    .processing,
+    .select,
+    .share {
+      background:
+        linear-gradient(180deg, var(--red) 0 23%, var(--cream) 23% 100%);
+    }
+
+    .theme-grid,
+    .processing-grid,
+    .final-grid {
+      margin: 0 -22px -24px;
+      padding: 22px;
+      background: var(--cream);
+      border-radius: 30px 30px 0 0;
+    }
+
+    .theme-card {
+      border: 0;
+      border-radius: 18px;
+      padding: 9px;
+      background: #fff;
+      color: var(--black);
+      box-shadow: 0 12px 24px rgba(151, 24, 35, 0.12);
+      transform: translateY(0);
+      transition: transform 180ms ease, box-shadow 180ms ease;
+    }
+
+    .theme-card:hover,
+    .theme-card:focus-visible,
+    .theme-card[aria-pressed="true"] {
+      border-color: transparent;
+      box-shadow: 0 0 0 3px var(--red), 0 16px 28px rgba(151, 24, 35, 0.18);
+      transform: translateY(-2px);
+    }
+
+    .theme-preview {
+      border-radius: 14px;
+      background: var(--red);
+      filter: none;
+    }
+
+    .theme-copy span {
+      color: var(--muted);
+      font-weight: 720;
+    }
+
+    .confirm {
+      background:
+        linear-gradient(180deg, var(--red) 0 42%, var(--cream) 42% 100%);
+    }
+
+    .selected-stage {
+      border: 0;
+      border-radius: 28px;
+      background: #fff;
+      box-shadow: 0 20px 38px rgba(122, 9, 17, 0.18);
+    }
+
+    .selected-stage::after {
+      background:
+        linear-gradient(145deg, rgba(244,59,54,0.1), transparent 34%),
+        linear-gradient(rgba(207,37,48,0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 9px;
+    }
+
+    .selected-preview,
+    .shot-slot img,
+    .hero-output img {
+      filter: none;
+    }
+
+    .selected-badge {
+      border: 0;
+      border-radius: 18px;
+      background: var(--red);
+      color: var(--white);
+      box-shadow: 0 14px 24px rgba(76, 6, 11, 0.22);
+    }
+
+    .selected-badge span,
+    .selected-badge strong {
+      color: var(--white);
+    }
+
+    .capture {
+      background: var(--red);
+    }
+
+    .capture-stage {
+      margin: 12px;
+      border-radius: 28px;
+      background: var(--red-deep);
+      box-shadow: 0 18px 34px rgba(54, 4, 8, 0.2);
+    }
+
+    .capture-stage video,
+    .capture-stage canvas {
+      filter: contrast(1.05) saturate(1.05);
+    }
+
+    .capture-stage::before {
+      border-color: rgba(255,255,255,0.78);
+      inset: 18px;
+    }
+
+    .capture-stage::after {
+      background:
+        linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px),
+        radial-gradient(circle at center, transparent 0 40%, rgba(151,12,23,0.38));
+      background-size: 100% 8px, 100% 100%;
+    }
+
+    .capture-status {
+      color: var(--red);
+      background: var(--white);
+      border-radius: 999px;
+      box-shadow: 0 10px 22px rgba(48, 3, 6, 0.16);
+    }
+
+    .capture-status::before {
+      background: var(--red);
+    }
+
+    .countdown {
+      color: var(--white);
+      text-shadow: 0 10px 30px rgba(61, 2, 6, 0.44);
+    }
+
+    .countdown.small {
+      border: 0;
+      border-radius: 999px;
+      background: var(--white);
+      color: var(--red);
+    }
+
+    .slot-strip {
+      padding: 12px;
+      border-top: 0;
+      background: var(--cream);
+      border-radius: 28px 28px 0 0;
+    }
+
+    .shot-slot {
+      border: 0;
+      border-radius: 18px;
+      background: #fff;
+      color: var(--black);
+      box-shadow: 0 10px 18px rgba(133, 18, 28, 0.12);
+    }
+
+    .shot-slot::before {
+      top: 8px;
+      left: 8px;
+      min-width: 22px;
+      min-height: 22px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      color: var(--white);
+      background: var(--red);
+    }
+
+    .shot-slot .slot-status {
+      color: var(--white);
+      background: var(--red);
+      border-radius: 999px;
+    }
+
+    .shot-slot.empty .slot-status {
+      color: var(--red);
+      background: var(--pink);
+      border: 0;
+    }
+
+    .shot-slot.generating::after {
+      background: linear-gradient(100deg, transparent 8%, rgba(255,255,255,0.82), transparent 44%);
+    }
+
+    .processing-grid .shot-slot,
+    .final-grid .shot-slot {
+      border-color: transparent;
+    }
+
+    .progress-rail {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.4);
+    }
+
+    .progress-rail span {
+      background: #fff;
+      border-radius: inherit;
+    }
+
+    .final-grid .shot-slot[aria-pressed="true"] {
+      border-color: transparent;
+      outline: 3px solid var(--red);
+      box-shadow: 0 18px 26px rgba(145, 18, 29, 0.18);
+    }
+
+    .final-grid .shot-slot[aria-pressed="true"] .slot-status {
+      background: var(--black);
+      color: var(--white);
+    }
+
+    .hero-output {
+      border: 0;
+      border-radius: 28px;
+      background: #fff;
+      box-shadow: 0 20px 34px rgba(127, 11, 20, 0.18);
+    }
+
+    .queue-panel {
+      border: 0;
+      border-radius: 18px;
+      background: #fff;
+      color: var(--black);
+      box-shadow: 0 12px 24px rgba(127, 11, 20, 0.12);
+    }
+
+    .queue-row {
+      color: var(--muted);
+    }
+
+    .queue-row strong {
+      color: var(--red);
+    }
+
+    .status-dot {
+      background: var(--red);
+      box-shadow: 0 0 0 6px var(--pink);
+    }
+
+    .toast {
+      color: var(--white);
+      background: var(--red);
+      border-radius: 999px;
+    }
+
+    .share .screen-title,
+    .select .screen-title,
+    .processing .screen-title,
+    .themes .screen-title {
+      padding-top: 6px;
+    }
+
+    .themes .screen-title {
+      margin-bottom: 14px;
+    }
+
+    .themes .screen-title .kicker {
+      display: none;
+    }
+
+    .themes .screen-title h2 {
+      color: #fff;
+      text-align: center;
+      text-shadow: 0 8px 20px rgba(65, 4, 9, 0.18);
+    }
+
+    .select .final-grid {
+      margin-bottom: 0;
+      border-radius: 30px;
+    }
+
+    .select #confirmFinalButton {
+      flex: 0 0 auto;
+    }
+
+    .processing-grid {
+      flex: 1 0 auto;
+      align-content: start;
+    }
+
+    .share .final-actions {
+      flex: 0 0 auto;
+    }
+
+    @media (max-height: 720px) {
+      .billboard-mark {
+        width: clamp(95px, 24vw, 125px);
+      }
+
+      .welcome .brand-copy h1 {
+        font-size: clamp(1.95rem, 9vw, 2.7rem);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-live="polite">
+    <header class="topbar">
+      <button class="icon-button" id="backButton" title="Back" aria-label="Back" hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"></path>
+        </svg>
+      </button>
+      <div class="top-meta">
+        <span id="topPhase">Ten Square SG</span>
+        <span id="topCounter">Sky Booth</span>
+      </div>
+      <span></span>
+    </header>
+
+    <section class="screen welcome active" id="welcomeScreen">
+      <div class="billboard-lockup">
+        <div class="billboard-mark" aria-hidden="true">
+          <img class="billboard-logo" src="ten-square-logo.png" alt="">
+        </div>
+        <div class="brand-copy">
+          <p class="kicker">TEN SQUARE SG</p>
+          <h1>World's First AI Sky Photobooth</h1>
+          <p>Pick a look, snap four frames, and send your favourite AI avatar up to Ten Square SG.</p>
+        </div>
+      </div>
+      <div class="launch-panel">
+        <div class="system-strip">
+          <span>QR session</span>
+          <strong>Live</strong>
+        </div>
+        <button class="primary-button" id="beginButton">Start the Drop</button>
+      </div>
+    </section>
+
+    <section class="screen themes" id="themesScreen">
+      <div class="screen-title">
+        <p class="kicker">AI style menu</p>
+        <h2>Choose your style!</h2>
+      </div>
+      <div class="theme-grid" id="themeGrid"></div>
+    </section>
+
+    <section class="screen confirm" id="confirmScreen">
+      <div class="selected-stage">
+        <img class="selected-preview" id="selectedPreview" alt="">
+        <div class="selected-badge">
+          <div>
+            <span>Selected output</span>
+            <strong id="selectedName">Theme</strong>
+          </div>
+          <span id="selectedCode">AI-00</span>
+        </div>
+      </div>
+      <div class="confirm-actions">
+        <button class="ghost-button" id="chooseAgainButton">Back</button>
+        <button class="primary-button" id="beginPhotoButton">Begin Phototaking</button>
+      </div>
+    </section>
+
+    <section class="screen capture" id="captureScreen">
+      <div class="capture-stage" id="captureStage" data-mode="camera">
+        <video id="cameraVideo" playsinline autoplay muted></video>
+        <canvas id="fallbackCamera" width="768" height="1024"></canvas>
+        <div class="capture-hud">
+          <div class="capture-status" id="captureStatus">Initializing</div>
+          <div class="countdown" id="countdown">5</div>
+          <div class="capture-readout">
+            <div>
+              <span>Frame</span>
+              <strong id="frameReadout">01 / 04</strong>
+            </div>
+            <div id="themeReadout">AI-00</div>
+          </div>
+        </div>
+      </div>
+      <div class="slot-strip" id="captureSlots"></div>
+    </section>
+
+    <section class="screen processing" id="processingScreen">
+      <div class="screen-title">
+        <p class="kicker">Nano Banana render queue</p>
+        <h2>Cooking your avatars</h2>
+      </div>
+      <div class="progress-rail" aria-label="Generation progress">
+        <span id="progressFill"></span>
+      </div>
+      <div class="processing-grid" id="processingGrid"></div>
+    </section>
+
+    <section class="screen select" id="selectScreen">
+      <div class="screen-title">
+        <p class="kicker">Billboard output</p>
+        <h2>Choose the one</h2>
+      </div>
+      <div class="final-grid" id="finalGrid"></div>
+      <button class="primary-button" id="confirmFinalButton" disabled>Send Selected Avatar</button>
+    </section>
+
+    <section class="screen share" id="shareScreen">
+      <div class="screen-title">
+        <p class="kicker">Ten Square SG queue</p>
+        <h2>Your avatar is billboard-ready</h2>
+      </div>
+      <div class="hero-output">
+        <img id="finalImage" alt="Selected AI avatar">
+      </div>
+      <div class="queue-panel">
+        <div class="queue-row">
+          <span class="status-dot" aria-hidden="true"></span>
+          <strong id="driveStatus">Uploading to billboard queue</strong>
+        </div>
+        <div class="queue-row">
+          <span></span>
+          <span id="drivePath">Ten Square SG / Sky Photobooth / Pending</span>
+        </div>
+      </div>
+      <div class="final-actions">
+        <a class="download-button" id="downloadButton" download="ten-square-sg-sky-avatar.png" href="#">Download</a>
+        <button class="secondary-button" id="shareButton">Share</button>
+        <button class="primary-button" id="newSessionButton">Done</button>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status"></div>
+  </main>
+
+  <canvas id="scratchCanvas" class="sr-only" width="768" height="1024"></canvas>
+
+  <script>
+    const REPLICATE_NANO_BANANA_ENDPOINT = window.REPLICATE_NANO_BANANA_ENDPOINT || "/.netlify/functions/generate-avatar";
+    const GOOGLE_DRIVE_UPLOAD_ENDPOINT = window.GOOGLE_DRIVE_UPLOAD_ENDPOINT || "";
+
+    const themes = [
+      {
+        id: "low-angle-3d",
+        code: "AI-01",
+        name: "Sneaker Hero",
+        label: "Low-angle 3D action pose",
+        previewImage: "assets/theme-01-sneaker-hero.png",
+        masterPrompt: "A high-octane, dynamic 3D animation-style render of the subject. The camera is at an extreme low angle, making the subject's footwear appear large and detailed in the foreground. The subject is in an athletic squatting pose, reaching toward the lens. Features: Smooth 3D skin textures, expressive eyes, and stylized streetwear with vibrant geometric patterns. Background: A soft, warm gradient studio light. Style: 4k Pixar-inspired aesthetic, cinematic depth of field, tactile fabric textures."
+      },
+      {
+        id: "giant-city",
+        code: "AI-02",
+        name: "City Giant",
+        label: "Forced-perspective city scene",
+        previewImage: "assets/theme-02-city-giant.png",
+        masterPrompt: "A photorealistic forced-perspective shot of the subject as a colossal giant walking through a dense metropolitan city. The camera is placed at ground level, looking straight up. The subject's foot is shown mid-step, about to crush a yellow taxi cab on a busy New York-style street. Background: Towering glass skyscrapers and tiny pedestrians for scale. Lighting: Harsh midday sun with realistic shadows. Style: Cinematic disaster movie aesthetic, hyper-realistic urban environment."
+      },
+      {
+        id: "oil-beam",
+        code: "AI-03",
+        name: "Oil Beam",
+        label: "Textured industrial painting",
+        previewImage: "assets/theme-03-oil-beam.png",
+        masterPrompt: "A rich, textured oil painting portrait of the subject sitting on an industrial steel beam. The style features heavy impasto brushstrokes and a visible canvas texture. In the background, a vintage rusted truck and a weathered brick wall add a rustic, gritty atmosphere. Lighting: Golden hour sunlight hitting the side of the face. Style: Contemporary impressionism, vibrant color palette, thick dabs of paint, artistic and non-photorealistic."
+      },
+      {
+        id: "yellow-editorial",
+        code: "AI-04",
+        name: "Yellow Studio",
+        label: "High-fashion cube photoshoot",
+        previewImage: "assets/theme-04-yellow-studio.png",
+        masterPrompt: "A professional high-fashion studio photoshoot featuring the subject posing on a yellow geometric cube. The entire environment—walls, floor, and props—is a vibrant, uniform canary yellow. The subject wears stylish streetwear and dark sunglasses. Lighting: High-key softbox lighting with minimal shadows. Style: Commercial editorial photography, 8k resolution, sharp focus, minimalist composition."
+      },
+      {
+        id: "yellow-vinyl-toy",
+        code: "AI-05",
+        name: "Vinyl Toy",
+        label: "Blind-box yellow character",
+        previewImage: "assets/theme-05-vinyl-toy.png",
+        masterPrompt: "A high-end 3D caricature vinyl toy version of the subject. The character has stylized, slightly oversized proportions with a friendly, rounded face and large expressive eyes. The subject wears a monochromatic yellow tracksuit and headphones. Background: A clean, seamless yellow studio backdrop. Lighting: Soft, toy-like plastic sheen and clay-render textures. Style: Digital 3D sculpt, 'blind box' toy aesthetic, smooth matte finish."
+      }
+    ];
+
+    const state = {
+      screen: "welcome",
+      selectedTheme: null,
+      slots: [],
+      shotIndex: 0,
+      stream: null,
+      cameraReady: false,
+      fallbackTimer: null,
+      generationPromises: [],
+      finalIndex: null
+    };
+
+    const screens = {
+      welcome: document.getElementById("welcomeScreen"),
+      themes: document.getElementById("themesScreen"),
+      confirm: document.getElementById("confirmScreen"),
+      capture: document.getElementById("captureScreen"),
+      processing: document.getElementById("processingScreen"),
+      select: document.getElementById("selectScreen"),
+      share: document.getElementById("shareScreen")
+    };
+
+    const topPhase = document.getElementById("topPhase");
+    const topCounter = document.getElementById("topCounter");
+    const backButton = document.getElementById("backButton");
+    const themeGrid = document.getElementById("themeGrid");
+    const selectedPreview = document.getElementById("selectedPreview");
+    const selectedName = document.getElementById("selectedName");
+    const selectedCode = document.getElementById("selectedCode");
+    const captureStage = document.getElementById("captureStage");
+    const cameraVideo = document.getElementById("cameraVideo");
+    const fallbackCamera = document.getElementById("fallbackCamera");
+    const scratchCanvas = document.getElementById("scratchCanvas");
+    const captureSlots = document.getElementById("captureSlots");
+    const processingGrid = document.getElementById("processingGrid");
+    const finalGrid = document.getElementById("finalGrid");
+    const progressFill = document.getElementById("progressFill");
+    const captureStatus = document.getElementById("captureStatus");
+    const countdown = document.getElementById("countdown");
+    const frameReadout = document.getElementById("frameReadout");
+    const themeReadout = document.getElementById("themeReadout");
+    const confirmFinalButton = document.getElementById("confirmFinalButton");
+    const finalImage = document.getElementById("finalImage");
+    const downloadButton = document.getElementById("downloadButton");
+    const shareButton = document.getElementById("shareButton");
+    const driveStatus = document.getElementById("driveStatus");
+    const drivePath = document.getElementById("drivePath");
+    const toast = document.getElementById("toast");
+
+    document.getElementById("beginButton").addEventListener("click", () => showScreen("themes"));
+    document.getElementById("chooseAgainButton").addEventListener("click", () => showScreen("themes"));
+    document.getElementById("beginPhotoButton").addEventListener("click", beginPhotoTaking);
+    document.getElementById("confirmFinalButton").addEventListener("click", confirmFinalSelection);
+    document.getElementById("newSessionButton").addEventListener("click", resetToStart);
+    shareButton.addEventListener("click", shareFinalImage);
+    backButton.addEventListener("click", handleBack);
+
+    function showScreen(name) {
+      state.screen = name;
+      Object.entries(screens).forEach(([key, el]) => el.classList.toggle("active", key === name));
+      backButton.hidden = name === "welcome" || name === "capture" || name === "processing" || name === "share";
+
+      const labels = {
+        welcome: ["Ten Square SG", "Sky Booth"],
+        themes: ["Style Drop", "Step 01"],
+        confirm: ["Look Locked", "Step 02"],
+        capture: ["Photo Pop", "Step 03"],
+        processing: ["Nano Banana", "Rendering"],
+        select: ["Final Pick", "Step 04"],
+        share: ["Sky Queue", "Complete"]
+      };
+      topPhase.textContent = labels[name][0];
+      topCounter.textContent = labels[name][1];
+    }
+
+    function handleBack() {
+      if (state.screen === "themes") showScreen("welcome");
+      if (state.screen === "confirm") showScreen("themes");
+      if (state.screen === "select") showScreen("processing");
+    }
+
+    function resetToStart() {
+      stopCamera();
+      state.selectedTheme = null;
+      state.slots = [];
+      state.shotIndex = 0;
+      state.generationPromises = [];
+      state.finalIndex = null;
+      showScreen("welcome");
+      renderAllSlots();
+    }
+
+    function renderThemeGrid() {
+      themeGrid.innerHTML = themes.map((theme) => `
+        <button class="theme-card" type="button" data-theme="${theme.id}" aria-pressed="false">
+          <img class="theme-preview" src="${theme.previewImage}" alt="${theme.name} preview">
+          <div class="theme-copy">
+            <h3>${theme.name}</h3>
+            <span>${theme.label}</span>
+          </div>
+        </button>
+      `).join("");
+
+      themeGrid.querySelectorAll(".theme-preview").forEach((image) => {
+        const card = image.closest(".theme-card");
+        const theme = themes.find((item) => item.id === card.dataset.theme);
+        image.addEventListener("error", () => {
+          image.src = createThemePreview(theme);
+        }, { once: true });
+      });
+
+      themeGrid.querySelectorAll(".theme-card").forEach((button) => {
+        button.addEventListener("click", () => selectTheme(button.dataset.theme));
+      });
+    }
+
+    function selectTheme(themeId) {
+      state.selectedTheme = themes.find((theme) => theme.id === themeId);
+      themeGrid.querySelectorAll(".theme-card").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.theme === themeId));
+      });
+      selectedPreview.onerror = () => {
+        selectedPreview.onerror = null;
+        selectedPreview.src = createThemePreview(state.selectedTheme, 900, 1200);
+      };
+      selectedPreview.src = state.selectedTheme.previewImage;
+      selectedPreview.alt = `${state.selectedTheme.name} selected output`;
+      selectedName.textContent = state.selectedTheme.name;
+      selectedCode.textContent = state.selectedTheme.code;
+      themeReadout.textContent = state.selectedTheme.code;
+      showScreen("confirm");
+    }
+
+    async function beginPhotoTaking() {
+      if (!state.selectedTheme) return;
+      state.slots = Array.from({ length: 4 }, (_, index) => ({
+        index,
+        raw: "",
+        ai: "",
+        status: "Empty",
+        phase: "empty"
+      }));
+      state.shotIndex = 0;
+      state.generationPromises = [];
+      state.finalIndex = null;
+      renderAllSlots();
+      showScreen("capture");
+      await startCamera();
+      runCaptureSequence();
+    }
+
+    async function startCamera() {
+      captureStatus.textContent = "Initializing";
+      captureStage.dataset.mode = "camera";
+      state.cameraReady = false;
+
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("Camera API unavailable");
+        }
+        state.stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "user",
+            width: { ideal: 1080 },
+            height: { ideal: 1440 }
+          },
+          audio: false
+        });
+        cameraVideo.srcObject = state.stream;
+        await cameraVideo.play();
+        state.cameraReady = true;
+        captureStage.dataset.mode = "camera";
+      } catch (error) {
+        state.cameraReady = false;
+        captureStage.dataset.mode = "fallback";
+        startFallbackCamera();
+        showToast("Camera blocked. Prototype lens enabled.");
+      }
+    }
+
+    function stopCamera() {
+      if (state.stream) {
+        state.stream.getTracks().forEach((track) => track.stop());
+      }
+      state.stream = null;
+      state.cameraReady = false;
+      if (state.fallbackTimer) cancelAnimationFrame(state.fallbackTimer);
+      state.fallbackTimer = null;
+    }
+
+    async function runCaptureSequence() {
+      for (let index = 0; index < 4; index += 1) {
+        state.shotIndex = index;
+        frameReadout.textContent = `${String(index + 1).padStart(2, "0")} / 04`;
+        captureStatus.textContent = "Stand by";
+        await playCountdown(5);
+        captureStatus.textContent = "Capturing...";
+        countdown.classList.add("small");
+        countdown.textContent = "Capturing...";
+        await wait(520);
+
+        const rawImage = captureCurrentFrame();
+        state.slots[index].raw = rawImage;
+        state.slots[index].phase = "generating";
+        state.slots[index].status = "Generating";
+        renderAllSlots();
+
+        state.generationPromises[index] = generateSlot(index, rawImage);
+        captureStatus.textContent = "Completed!";
+        countdown.textContent = "Completed!";
+        await wait(780);
+      }
+
+      captureStatus.textContent = "Processing";
+      countdown.textContent = "";
+      stopCamera();
+      showScreen("processing");
+      Promise.all(state.generationPromises).then(() => {
+        setTimeout(() => {
+          renderFinalGrid();
+          showScreen("select");
+        }, 700);
+      });
+    }
+
+    async function playCountdown(from) {
+      countdown.classList.remove("small");
+      for (let number = from; number >= 1; number -= 1) {
+        countdown.textContent = String(number);
+        await wait(1000);
+      }
+    }
+
+    async function generateSlot(index, rawImage) {
+      const theme = state.selectedTheme;
+      try {
+        const aiImage = await generateNanoBananaAvatar(rawImage, theme, index);
+        state.slots[index].ai = aiImage;
+        state.slots[index].phase = "complete";
+        state.slots[index].status = "AI Ready";
+      } catch (error) {
+        console.error(error);
+        showToast("Replicate generation failed. Showing mock output.");
+        state.slots[index].ai = await renderMockAvatar(rawImage, theme, index);
+        state.slots[index].phase = "complete";
+        state.slots[index].status = "AI Ready";
+      }
+      renderAllSlots();
+    }
+
+    async function generateNanoBananaAvatar(rawImage, theme, index) {
+      if (REPLICATE_NANO_BANANA_ENDPOINT) {
+        const response = await fetch(REPLICATE_NANO_BANANA_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            image: rawImage,
+            masterPrompt: theme.masterPrompt,
+            themeId: theme.id,
+            themeCode: theme.code,
+            themeName: theme.name,
+            shotIndex: index,
+            aspectRatio: "3:4",
+            output: "avatar",
+            model: "google/nano-banana-pro"
+          })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error || "Nano Banana request failed");
+        }
+        const data = await response.json();
+        const immediateImage = data.imageUrl || data.outputUrl || data.image || data.output?.[0] || data.outputs?.[0]?.image;
+        if (immediateImage) return immediateImage;
+        if (data.predictionId) return pollNanoBananaPrediction(data.predictionId);
+        throw new Error("Nano Banana did not return a prediction id.");
+      }
+
+      await wait(2600 + index * 900);
+      return renderMockAvatar(rawImage, theme, index);
+    }
+
+    async function pollNanoBananaPrediction(predictionId) {
+      const started = Date.now();
+      const timeoutMs = 5 * 60 * 1000;
+
+      while (Date.now() - started < timeoutMs) {
+        await wait(2500);
+        const response = await fetch(`/.netlify/functions/prediction-status?id=${encodeURIComponent(predictionId)}`);
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(data.error || "Nano Banana status check failed");
+        }
+
+        if (data.status === "succeeded" && data.imageUrl) {
+          return data.imageUrl;
+        }
+
+        if (data.status === "failed" || data.status === "canceled") {
+          throw new Error(data.error || `Nano Banana prediction ${data.status}`);
+        }
+      }
+
+      throw new Error("Timed out waiting for Nano Banana.");
+    }
+
+    async function renderMockAvatar(rawImage, theme, slotIndex) {
+      const image = await loadImage(rawImage);
+      const canvas = scratchCanvas;
+      const ctx = canvas.getContext("2d");
+      const width = canvas.width;
+      const height = canvas.height;
+
+      ctx.save();
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#cf2530";
+      ctx.fillRect(0, 0, width, height);
+      ctx.filter = "contrast(1.1) saturate(1.18)";
+      drawCoverImage(ctx, image, 0, 0, width, height);
+      ctx.filter = "none";
+
+      ctx.globalCompositeOperation = "multiply";
+      const avatarWash = ctx.createLinearGradient(0, 0, width, height);
+      avatarWash.addColorStop(0, "rgba(244,59,54,0.42)");
+      avatarWash.addColorStop(0.5, "rgba(255,255,255,0.08)");
+      avatarWash.addColorStop(1, "rgba(169,21,35,0.48)");
+      ctx.fillStyle = avatarWash;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      for (let y = 0; y < height; y += 11) {
+        ctx.fillRect(0, y, width, 1);
+      }
+      ctx.globalCompositeOperation = "source-over";
+
+      drawThemeTreatment(ctx, theme.id, width, height, slotIndex);
+
+      ctx.fillStyle = "#fff7f1";
+      ctx.beginPath();
+      ctx.moveTo(0, height - 150);
+      ctx.quadraticCurveTo(width * 0.26, height - 190, width * 0.5, height - 152);
+      ctx.quadraticCurveTo(width * 0.75, height - 112, width, height - 152);
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.88)";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(26, 26, width - 52, height - 52);
+      ctx.fillStyle = "#cf2530";
+      ctx.font = "700 32px Arial, sans-serif";
+      ctx.fillText("TEN SQUARE SG", 42, height - 60);
+      ctx.font = "500 24px Arial, sans-serif";
+      ctx.fillText(`${theme.code} / SKY PHOTOBOOTH`, 42, height - 28);
+      ctx.restore();
+
+      return canvas.toDataURL("image/png");
+    }
+
+    async function uploadToGoogleDrive(imageDataUrl) {
+      if (GOOGLE_DRIVE_UPLOAD_ENDPOINT) {
+        const response = await fetch(GOOGLE_DRIVE_UPLOAD_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            image: imageDataUrl,
+            fileName: "ten-square-sg-sky-avatar.png",
+            folder: "Ten Square SG/Sky Photobooth/Billboard Queue"
+          })
+        });
+        if (!response.ok) throw new Error("Drive upload failed");
+        return response.json();
+      }
+
+      await wait(1250);
+      return {
+        status: "complete",
+        path: "Ten Square SG / Sky Photobooth / Billboard Queue"
+      };
+    }
+
+    function renderAllSlots() {
+      renderSlotSet(captureSlots, "strip");
+      renderSlotSet(processingGrid, "processing");
+      const completeCount = state.slots.filter((slot) => slot.phase === "complete").length;
+      progressFill.style.setProperty("--progress", `${(completeCount / 4) * 100}%`);
+    }
+
+    function renderSlotSet(container, mode) {
+      container.innerHTML = state.slots.map((slot) => {
+        const image = slot.ai || slot.raw;
+        const classes = ["shot-slot", slot.phase];
+        if (!image) classes.push("empty");
+        return `
+          <div class="${classes.join(" ")}" data-label="${String(slot.index + 1).padStart(2, "0")}">
+            ${image ? `<img src="${image}" alt="Photo slot ${slot.index + 1}">` : ""}
+            <span class="slot-status">${slot.status}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderFinalGrid() {
+      finalGrid.innerHTML = state.slots.map((slot) => `
+        <button class="shot-slot complete" type="button" data-index="${slot.index}" data-label="${String(slot.index + 1).padStart(2, "0")}" aria-pressed="${state.finalIndex === slot.index}">
+          <img src="${slot.ai}" alt="Generated avatar option ${slot.index + 1}">
+          <span class="slot-status">${state.finalIndex === slot.index ? "Selected" : "Choose"}</span>
+        </button>
+      `).join("");
+
+      finalGrid.querySelectorAll(".shot-slot").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.finalIndex = Number(button.dataset.index);
+          confirmFinalButton.disabled = false;
+          renderFinalGrid();
+        });
+      });
+    }
+
+    async function confirmFinalSelection() {
+      const selected = state.slots[state.finalIndex];
+      if (!selected) return;
+      finalImage.src = selected.ai;
+      downloadButton.href = selected.ai;
+      driveStatus.textContent = "Uploading to billboard queue";
+      drivePath.textContent = "Ten Square SG / Sky Photobooth / Pending";
+      showScreen("share");
+
+      try {
+        const result = await uploadToGoogleDrive(selected.ai);
+        driveStatus.textContent = "Billboard queue confirmed";
+        drivePath.textContent = result.path || "Ten Square SG / Sky Photobooth / Billboard Queue";
+      } catch (error) {
+        driveStatus.textContent = "Queue saved locally";
+        drivePath.textContent = "Drive endpoint not connected";
+      }
+    }
+
+    async function shareFinalImage() {
+      const selected = state.slots[state.finalIndex];
+      if (!selected) return;
+
+      try {
+        const blob = await dataUrlToBlob(selected.ai);
+        const file = new File([blob], "ten-square-sg-sky-avatar.png", { type: blob.type });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: "Ten Square SG Sky Photobooth",
+            text: "My AI avatar is ready for the sky photobooth.",
+            files: [file]
+          });
+        } else if (navigator.share) {
+          await navigator.share({
+            title: "Ten Square SG Sky Photobooth",
+            text: "My AI avatar is ready for the sky photobooth."
+          });
+        } else {
+          await navigator.clipboard?.writeText("Ten Square SG Sky Photobooth avatar ready.");
+          showToast("Share text copied.");
+        }
+      } catch (error) {
+        showToast("Sharing is unavailable in this browser.");
+      }
+    }
+
+    function captureCurrentFrame() {
+      const canvas = scratchCanvas;
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (state.cameraReady && cameraVideo.videoWidth) {
+        drawCoverImage(ctx, cameraVideo, 0, 0, canvas.width, canvas.height, true);
+      } else {
+        drawFallbackFrame(ctx, canvas.width, canvas.height, performance.now());
+      }
+      ctx.restore();
+      return canvas.toDataURL("image/jpeg", 0.78);
+    }
+
+    function startFallbackCamera() {
+      const ctx = fallbackCamera.getContext("2d");
+      const draw = (time) => {
+        drawFallbackFrame(ctx, fallbackCamera.width, fallbackCamera.height, time);
+        state.fallbackTimer = requestAnimationFrame(draw);
+      };
+      state.fallbackTimer = requestAnimationFrame(draw);
+    }
+
+    function drawFallbackFrame(ctx, width, height, time) {
+      const pulse = Math.sin(time / 420) * 0.5 + 0.5;
+      ctx.save();
+      ctx.fillStyle = "#cf2530";
+      ctx.fillRect(0, 0, width, height);
+      const fallbackGlow = ctx.createLinearGradient(0, 0, width, height);
+      fallbackGlow.addColorStop(0, "rgba(255,255,255,0.24)");
+      fallbackGlow.addColorStop(0.5, "rgba(255,255,255,0)");
+      fallbackGlow.addColorStop(1, "rgba(96,5,12,0.24)");
+      ctx.fillStyle = fallbackGlow;
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = "rgba(255,255,255,0.2)";
+      ctx.lineWidth = 2;
+      for (let x = -width; x < width * 2; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x + pulse * 36, 0);
+        ctx.lineTo(x - width * 0.35 + pulse * 36, height);
+        ctx.stroke();
+      }
+      ctx.translate(width / 2, height / 2 + 40);
+      ctx.strokeStyle = "#fff7f1";
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.ellipse(0, -118, 126 + pulse * 8, 154, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(-172, 238);
+      ctx.quadraticCurveTo(0, 126, 172, 238);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,247,241,0.68)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-54, -116);
+      ctx.lineTo(-16, -104);
+      ctx.moveTo(54, -116);
+      ctx.lineTo(16, -104);
+      ctx.moveTo(-34, -36);
+      ctx.quadraticCurveTo(0, -16, 36, -36);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function createThemePreview(theme, width = 640, height = 800) {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      const redGradient = ctx.createLinearGradient(0, 0, width, height);
+      redGradient.addColorStop(0, "#ff4a3d");
+      redGradient.addColorStop(0.52, "#cf2530");
+      redGradient.addColorStop(1, "#a91523");
+      ctx.fillStyle = redGradient;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.2)";
+      ctx.lineWidth = 1;
+      for (let y = 0; y < height; y += 24) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+      for (let x = 0; x < width; x += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x - width * 0.24, height);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#fff7f1";
+      ctx.beginPath();
+      ctx.moveTo(0, height * 0.5);
+      ctx.quadraticCurveTo(width * 0.28, height * 0.36, width * 0.52, height * 0.5);
+      ctx.quadraticCurveTo(width * 0.76, height * 0.64, width, height * 0.5);
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(width / 2, height * 0.42);
+      ctx.fillStyle = "#fff2e9";
+      ctx.beginPath();
+      ctx.ellipse(0, -34, width * 0.18, height * 0.17, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#cf2530";
+      ctx.beginPath();
+      ctx.ellipse(0, -70, width * 0.27, height * 0.2, 0.18, Math.PI * 0.94, Math.PI * 2.16);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(-width * 0.28, height * 0.28);
+      ctx.quadraticCurveTo(0, height * 0.03, width * 0.28, height * 0.28);
+      ctx.lineTo(width * 0.35, height * 0.48);
+      ctx.lineTo(-width * 0.35, height * 0.48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      drawThemeTreatment(ctx, theme.id, width, height, 0);
+
+      ctx.fillStyle = "#fff7f1";
+      ctx.fillRect(0, height - 92, width, 92);
+      ctx.fillStyle = "#cf2530";
+      ctx.font = `700 ${Math.max(24, Math.round(width * 0.052))}px Arial, sans-serif`;
+      ctx.fillText(theme.code, 24, height - 52);
+      ctx.font = `500 ${Math.max(18, Math.round(width * 0.034))}px Arial, sans-serif`;
+      ctx.fillText(theme.name.toUpperCase(), 24, height - 24);
+
+      return canvas.toDataURL("image/png");
+    }
+
+    function drawThemeTreatment(ctx, id, width, height, slotIndex) {
+      ctx.save();
+      ctx.lineCap = "square";
+
+      if (id === "low-angle-3d") {
+        ctx.globalCompositeOperation = "screen";
+        for (let i = 0; i < 9; i += 1) {
+          ctx.strokeStyle = `rgba(255,255,255,${0.08 + i * 0.035})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(width / 2, height * 0.42, width * (0.18 + i * 0.034), height * (0.12 + i * 0.028), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        drawDiagonalSlice(ctx, width, height, 0.25);
+      }
+
+      if (id === "giant-city") {
+        ctx.strokeStyle = "rgba(255,255,255,0.72)";
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 5; i += 1) {
+          ctx.strokeRect(42 + i * 22, 52 + i * 34, width - 84 - i * 44, height - 138 - i * 54);
+        }
+        drawBillboardBars(ctx, width, height, slotIndex);
+      }
+
+      if (id === "oil-beam") {
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 10; i += 1) {
+          const x = (i / 9) * width;
+          ctx.strokeStyle = i % 2 ? "rgba(207,37,48,0.72)" : "rgba(255,255,255,0.82)";
+          ctx.beginPath();
+          ctx.moveTo(x, height);
+          ctx.lineTo(width / 2 + Math.sin(i) * 90, height * 0.16);
+          ctx.stroke();
+          ctx.fillStyle = i % 2 ? "rgba(207,37,48,0.68)" : "rgba(255,255,255,0.76)";
+          ctx.fillRect(x - 3, height * (0.62 + (i % 3) * 0.06), 6, 90);
+        }
+      }
+
+      if (id === "yellow-editorial") {
+        ctx.globalCompositeOperation = "source-over";
+        for (let i = 0; i < 5; i += 1) {
+          ctx.fillStyle = i % 2 ? "rgba(207,37,48,0.42)" : "rgba(255,255,255,0.62)";
+          ctx.beginPath();
+          ctx.moveTo(width * (0.15 + i * 0.11), height * 0.12);
+          ctx.lineTo(width * (0.33 + i * 0.09), height * 0.48);
+          ctx.lineTo(width * (0.1 + i * 0.14), height * 0.88);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      if (id === "yellow-vinyl-toy") {
+        ctx.globalCompositeOperation = "screen";
+        ctx.strokeStyle = "rgba(255,255,255,0.86)";
+        for (let i = 0; i < 7; i += 1) {
+          ctx.lineWidth = i % 2 ? 2 : 5;
+          ctx.beginPath();
+          ctx.ellipse(width / 2, height * 0.42, width * (0.22 + i * 0.055), height * (0.075 + i * 0.028), -0.46 + i * 0.18, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#cf2530";
+        ctx.fillRect(width * 0.18, height * 0.18, width * 0.64, 4);
+        ctx.fillRect(width * 0.18, height * 0.76, width * 0.64, 4);
+      }
+
+      if (id === "unused-broadcast-ghost") {
+        ctx.globalCompositeOperation = "screen";
+        ctx.fillStyle = "rgba(255,255,255,0.72)";
+        for (let y = 0; y < height; y += 22) {
+          const offset = Math.sin(y * 0.04 + slotIndex) * 20;
+          ctx.fillRect(offset, y, width * 0.92, 3);
+        }
+        drawDiagonalSlice(ctx, width, height, 0.42);
+      }
+
+      ctx.restore();
+    }
+
+    function drawDiagonalSlice(ctx, width, height, alpha) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.72, 0);
+      ctx.lineTo(width, 0);
+      ctx.lineTo(width * 0.32, height);
+      ctx.lineTo(width * 0.04, height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBillboardBars(ctx, width, height, slotIndex) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      for (let x = -width * 0.2; x < width; x += 48) {
+        ctx.fillStyle = `rgba(255,255,255,${0.18 + ((x + slotIndex * 11) % 4) * 0.04})`;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + 14, 0);
+        ctx.lineTo(x + width * 0.36, height);
+        ctx.lineTo(x + width * 0.36 - 14, height);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawCoverImage(ctx, source, x, y, width, height, mirror = false) {
+      const sourceWidth = source.videoWidth || source.naturalWidth || source.width;
+      const sourceHeight = source.videoHeight || source.naturalHeight || source.height;
+      const sourceRatio = sourceWidth / sourceHeight;
+      const targetRatio = width / height;
+      let sx = 0;
+      let sy = 0;
+      let sw = sourceWidth;
+      let sh = sourceHeight;
+
+      if (sourceRatio > targetRatio) {
+        sw = sourceHeight * targetRatio;
+        sx = (sourceWidth - sw) / 2;
+      } else {
+        sh = sourceWidth / targetRatio;
+        sy = (sourceHeight - sh) / 2;
+      }
+
+      if (mirror) {
+        ctx.save();
+        ctx.translate(x + width, y);
+        ctx.scale(-1, 1);
+        ctx.drawImage(source, sx, sy, sw, sh, 0, 0, width, height);
+        ctx.restore();
+      } else {
+        ctx.drawImage(source, sx, sy, sw, sh, x, y, width, height);
+      }
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = src;
+      });
+    }
+
+    function wait(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function dataUrlToBlob(dataUrl) {
+      const response = await fetch(dataUrl);
+      return response.blob();
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("visible");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("visible"), 2600);
+    }
+
+    renderThemeGrid();
+    renderAllSlots();
+  </script>
+</body>
+</html>
